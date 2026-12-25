@@ -1,0 +1,4 @@
+;; PROVISIONAL: ajedrez.gdl todavia no esta escrito.
+;; Solo declara los roles; la partida que muestra la interfaz es una demostracion grabada.
+(role blancas)
+(role negras)

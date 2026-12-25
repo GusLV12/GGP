@@ -1,0 +1,116 @@
+;; Gato. Codigos 3.x del reporte, mas base e input (capitulo 4).
+
+;; ==========================================
+;; 1. Declaracion de roles (Jugadores)
+;; ==========================================
+(role x)
+(role o)
+
+;; ==========================================
+;; 2. Estado inicial (t = 0):
+;;    Nueve casillas vacias (b = blank)
+;;    y control asignado a x
+;; ==========================================
+(init (cell 1 1 b))
+(init (cell 1 2 b))
+(init (cell 1 3 b))
+(init (cell 2 1 b))
+(init (cell 2 2 b))
+(init (cell 2 3 b))
+(init (cell 3 1 b))
+(init (cell 3 2 b))
+(init (cell 3 3 b))
+(init (control x))
+
+;; ==========================================
+;; 3. Acciones legales
+;; ==========================================
+;; Un jugador puede marcar (?r, ?c) si es su turno
+;; y la casilla actualmente contiene 'b'
+(<= (legal ?p (mark ?r ?c))
+    (true (control ?p))
+    (true (cell ?r ?c b)))
+
+;; Si NO es el turno del jugador, su unica accion legal es 'noop'
+(<= (legal ?p noop)
+    (role ?p)
+    (not (true (control ?p))))
+
+;; ==========================================
+;; 4. Funcion de transicion (Siguiente estado)
+;; ==========================================
+;; A. Efecto directo: la casilla marcada pasa a tener la ficha del jugador
+(<= (next (cell ?r ?c ?p))
+    (does ?p (mark ?r ?c)))
+
+;; B. Inercia de fichas: las celdas ya marcadas conservan su contenido
+(<= (next (cell ?r ?c ?mark))
+    (true (cell ?r ?c ?mark))
+    (distinct ?mark b))
+
+;; C. Inercia de celdas vacias: una casilla sigue vacia si nadie la marco
+(<= (next (cell ?r ?c b))
+    (true (cell ?r ?c b))
+    (not (does x (mark ?r ?c)))
+    (not (does o (mark ?r ?c))))
+
+;; D. Alternancia del turno
+(<= (next (control o)) (true (control x)))
+(<= (next (control x)) (true (control o)))
+
+;; ==========================================
+;; 5. Lineas, tablero lleno y utilidades
+;; ==========================================
+;; Lineas completas: filas, columnas y las dos diagonales
+(<= (line ?p)
+    (role ?p)
+    (true (cell ?r 1 ?p))
+    (true (cell ?r 2 ?p))
+    (true (cell ?r 3 ?p)))
+(<= (line ?p)
+    (role ?p)
+    (true (cell 1 ?c ?p))
+    (true (cell 2 ?c ?p))
+    (true (cell 3 ?c ?p)))
+(<= (line ?p)
+    (role ?p)
+    (true (cell 1 1 ?p))
+    (true (cell 2 2 ?p))
+    (true (cell 3 3 ?p)))
+(<= (line ?p)
+    (role ?p)
+    (true (cell 1 3 ?p))
+    (true (cell 2 2 ?p))
+    (true (cell 3 1 ?p)))
+
+;; La negacion se aplica a un predicado sin variables libres
+(<= open (true (cell ?r ?c b)))
+(<= board_full (not open))
+
+;; Victoria absoluta (100 puntos) si el jugador forma una linea
+(<= (goal ?p 100) (line ?p))
+
+;; Derrota (0 puntos) si el adversario completo una linea
+(<= (goal ?p 0)   (role ?p) (line ?other) (distinct ?p ?other))
+
+;; Empate (50 puntos) si el tablero esta lleno y nadie gano
+(<= (goal ?p 50)  (role ?p) (not (line x)) (not (line o)) board_full)
+
+;; ==========================================
+;; 6. Condicion de fin de partida (terminal)
+;; ==========================================
+(<= terminal (line x))
+(<= terminal (line o))
+(<= terminal board_full)
+
+;; Dominios auxiliares (relaciones definidas por el autor)
+(index 1) (index 2) (index 3)
+(filler x) (filler o) (filler b)
+
+;; Universo de fluents: 27 celdas + 2 de control = 29
+(<= (base (cell ?r ?c ?m)) (index ?r) (index ?c) (filler ?m))
+(<= (base (control ?p)) (role ?p))
+
+;; Catalogo de acciones: 9 marcas + noop = 10 por rol
+(<= (input ?p (mark ?r ?c)) (role ?p) (index ?r) (index ?c))
+(<= (input ?p noop) (role ?p))
