@@ -1,0 +1,66 @@
+# Casos del analizador léxico. Lo esperado se dedujo a mano de la tabla de categorías léxicas del capítulo 4.
+#
+#   entrada => tokens | categorías | línea:columna de cada token
+#   entrada => ERROR línea:columna
+#
+# Categorías: O paréntesis de apertura, C de cierre, I identificador, V variable. En la entrada, \n es salto de línea,
+# \t tabulador, \r retorno, \s espacio y \240 espacio duro.
+
+## Apertura y cierre
+(                       => ( | O | 1:1
+)                       => ) | C | 1:1
+(()                     => ( ( ) | O O C | 1:1 1:2 1:3
+
+## Identificador: uno o más caracteres de nombre
+cell                    => cell | I | 1:1
+board_full              => board_full | I | 1:1
+<=                      => <= | I | 1:1
+3                       => 3 | I | 1:1
+007                     => 007 | I | 1:1
+-1.5                    => -1.5 | I | 1:1
+!"#$%&'*+,-./:<=>@[\\]^_`{|}~ => !"#$%&'*+,-./:<=>@[\\]^_`{|}~ | I | 1:1
+ce ll                   => ce ll | I I | 1:1 1:4
+Role role               => Role role | I I | 1:1 1:6
+
+## Las palabras reservadas no tienen categoría propia
+role not distinct or    => role not distinct or | I I I I | 1:1 1:6 1:10 1:19
+
+## Variable: ? seguido de un nombre
+?p                      => ?p | V | 1:1
+?1                      => ?1 | V | 1:1
+?<=                     => ?<= | V | 1:1
+?mark?r                 => ?mark ?r | V V | 1:1 1:6
+
+## Comentario y espacio: no producen tokens
+; nada                  => | |
+;                       => | |
+;; (role x) ?           => | |
+\s\t\n                  => | |
+x;y                     => x | I | 1:1
+; uno\nx ; dos\ny       => x y | I I | 2:1 3:1
+\tx                     => x | I | 1:2
+x\r\ny                  => x y | I I | 1:1 2:1
+
+## Coincidencia más larga: los nombres se cortan solo ante un carácter especial
+(role x)                => ( role x ) | O I I C | 1:1 1:2 1:7 1:8
+a(b)c                   => a ( b ) c | I O I C I | 1:1 1:2 1:3 1:4 1:5
+x?y                     => x ?y | I V | 1:1 1:2
+<==                     => <== | I | 1:1
+(<= (legal ?p noop) ; turno ajeno\n    (role ?p)) => ( <= ( legal ?p noop ) ( role ?p ) ) | O I O I V I C O I V C C | 1:1 1:2 1:5 1:6 1:12 1:15 1:19 2:5 2:6 2:11 2:13 2:14
+
+## Sin segmentación: ? aislado
+?                       => ERROR 1:1
+(cell ? 1)              => ERROR 1:7
+(role ?)                => ERROR 1:7
+??p                     => ERROR 1:1
+x?                      => ERROR 1:2
+?;p                     => ERROR 1:1
+?\np                    => ERROR 1:1
+
+## Sin segmentación: fuera del alfabeto, también en los comentarios
+(role año)              => ERROR 1:8
+(role x)\n; acción      => ERROR 2:7
+a\240b                  => ERROR 1:2
+a\rb                    => ERROR 1:2
+“x”                     => ERROR 1:1
+♔                       => ERROR 1:1

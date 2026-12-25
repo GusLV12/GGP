@@ -1,0 +1,37 @@
+;; Roles y estado inicial
+(role p1)
+(role p2)
+(init (pile 3))
+(init (control p1))
+
+;; Aritmetica finita: GDL no tiene numeros
+(succ 0 1)
+(succ 1 2)
+(succ 2 3)
+
+;; (minus ?n ?k ?m) significa m = n - k, para k en {1, 2}
+(<= (minus ?n 1 ?m) (succ ?m ?n))
+(<= (minus ?n 2 ?m) (succ ?m ?j) (succ ?j ?n))
+
+;; Legalidad: retirar k fichas si hay suficientes
+(<= (legal ?p (take ?k))
+    (true (control ?p))
+    (true (pile ?n))
+    (minus ?n ?k ?m))
+(<= (legal ?p noop)
+    (role ?p)
+    (not (true (control ?p))))
+
+;; Transicion
+(<= (next (pile ?m))
+    (does ?p (take ?k))
+    (true (pile ?n))
+    (minus ?n ?k ?m))
+(<= (next (control p2)) (true (control p1)))
+(<= (next (control p1)) (true (control p2)))
+
+;; Fin y utilidades: gana quien retiro la ultima ficha,
+;; es decir, quien NO tiene el turno cuando la pila queda en 0
+(<= terminal (true (pile 0)))
+(<= (goal ?p 100) (role ?p) (true (pile 0)) (not (true (control ?p))))
+(<= (goal ?p 0)   (true (control ?p)) (true (pile 0)))
