@@ -27,7 +27,8 @@ Proyecto en desarrollo.
 | Componente | Tecnología | Estado |
 | --- | --- | --- |
 | Interfaz (`front/`) | Python con Tkinter | Funciona con una demostración grabada |
-| Intérprete, generador de estados y motor | Java | Pendiente |
+| Intérprete (`back/`) | Java | Léxico y gramática listos; faltan la validación de reglas y la inferencia |
+| Generador de estados y motor | Java | Pendiente |
 | Evaluador | Python, python-chess y Stockfish | Pendiente |
 
 La interfaz todavía no valida reglas ni juega por sí misma: muestra partidas y resultados de ejemplo. Aún no hay resultados experimentales del agente.
@@ -40,6 +41,7 @@ La interfaz todavía no valida reglas ni juega por sí misma: muestra partidas y
 | `front/juegos/` | Descripciones de juegos en GDL |
 | `front/visuales/` | Cómo se dibuja cada juego |
 | `front/datos/` | Demostración, bancos de evaluación y datos de ejemplo |
+| `back/` | Núcleo en Java, con Maven |
 | [`BITACORA.md`](BITACORA.md) | Avances, pruebas y su relación con el cronograma |
 
 ## Cómo ejecutar la interfaz
@@ -49,6 +51,16 @@ Requiere Python con Tkinter. Se probó con Python 3.12 en Windows 11 y no necesi
 ```powershell
 cd front
 python -m interfaz
+```
+
+## Cómo revisar un archivo de reglas
+
+Requiere JDK 21 y Maven. Por ahora solo revisa el léxico y la gramática, y señala la línea y la columna del primer error. Desde la raíz del proyecto:
+
+```powershell
+cd back
+mvn test
+java -cp target/classes ggp.Main ../front/juegos/gato.gdl
 ```
 
 ## Autores

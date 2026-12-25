@@ -27,7 +27,8 @@ Work in progress.
 | Component | Technology | Status |
 | --- | --- | --- |
 | Interface (`front/`) | Python with Tkinter | Runs with a recorded demo |
-| Interpreter, state generator and engine | Java | Pending |
+| Interpreter (`back/`) | Java | Lexer and grammar ready; rule validation and inference pending |
+| State generator and engine | Java | Pending |
 | Evaluator | Python, python-chess and Stockfish | Pending |
 
 The interface does not validate rules or play on its own yet: it shows sample matches and results. There are no experimental results for the agent so far.
@@ -40,6 +41,7 @@ The interface does not validate rules or play on its own yet: it shows sample ma
 | `front/juegos/` | Game descriptions in GDL |
 | `front/visuales/` | How each game is drawn |
 | `front/datos/` | Demo, evaluation sets and sample data |
+| `back/` | Core in Java, built with Maven |
 | [`BITACORA.md`](BITACORA.md) | Progress and test log linked to the project schedule (in Spanish) |
 
 ## Running the interface
@@ -52,6 +54,16 @@ python -m interfaz
 ```
 
 The interface is in Spanish.
+
+## Checking a rules file
+
+Requires JDK 21 and Maven. For now it checks only the lexical rules and the grammar, and reports the line and column of the first error. From the project root:
+
+```powershell
+cd back
+mvn test
+java -cp target/classes ggp.Main ../front/juegos/gato.gdl
+```
 
 ## Authors
 

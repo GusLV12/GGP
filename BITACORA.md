@@ -123,5 +123,8 @@ Tipos de prueba: P, del proyecto; E, revisión de errores; A, de avance; D, dumm
 | 2026-12-25 | C1 | Bitácora y configuración de Git en el repositorio | 41 pasan | A, D |
 | 2026-12-25 | UI | Revisión del front antes de subirlo: los seis errores siguen y aparece otro, con rutas entre comillas | 7 fallas reproducidas | E |
 | 2026-12-25 | UI | Siete errores corregidos y README del front actualizado | 49 pasan | E, D |
+| 2026-12-25 | E2 | Léxico y gramática de GDL en Java, con línea y columna del error (RA-01 y RA-02, hito H1) | 59 de 59 pasan con `mvn test` | P |
+| 2026-12-25 | E2 | Revisión contra el reporte: se corrigió la comparación de términos y la lectura de archivos con BOM | 2 fallas reproducidas; ya pasan | E |
+| 2026-12-25 | E2 | Segunda auditoría: 43 casos del léxico escritos a mano y 60 000 textos contra otra implementación en Python. Se corrigió un aviso engañoso cuando una regla va dentro de otra lista | 0 diferencias en el léxico; 1 falla reproducida, ya pasa | E |
 
-Ninguna entrada es de tipo P: el intérprete, el generador y el motor no existen todavía. Tres pruebas del front pueden llegar a serlo: `test_percentil_y_profundidad`, `test_carga_prevista` y `test_revisar_respuestas` (RA-11 y RA-12).
+La única entrada de tipo P es la del léxico y la gramática. Faltan la validación, la inferencia, el generador y el motor. Tres pruebas del front pueden llegar a serlo: `test_percentil_y_profundidad`, `test_carga_prevista` y `test_revisar_respuestas` (RA-11 y RA-12).
