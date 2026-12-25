@@ -1,0 +1,60 @@
+# Lo que nunca se sube
+
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+venv*/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Java
+target/
+hs_err_pid*
+
+# Pruebas de errores, de avance y dummy (solo se suben las del proyecto)
+back/src/test/java/ggp/local/
+front/pruebas/local/
+front/test_prototipo.py
+
+# Claves
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Imágenes, documentos y binarios
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.mp4
+*.pdf
+*.docx
+*.xlsx
+*.zip
+*.gz
+*.jar
+*.class
+*.exe
+
+# Bases de datos y registros
+*.sqlite3
+*.db
+*.log
+
+# Herramientas locales y sistema
+.claude/
+.impeccable/
+.vscode/
+.idea/
+*.iml
+Thumbs.db
+desktop.ini
+.DS_Store
