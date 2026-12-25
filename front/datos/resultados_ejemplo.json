@@ -1,0 +1,10 @@
+{
+  "titulo": "Primera jugada en Ajedrez",
+  "casos": [
+    {"caso": "TAC-01", "esperado": ["e2–e4"], "obtenido": "e2–e4", "tiempo_ms": 72, "nodos": 1200, "terminacion": "Decisión"},
+    {"caso": "TAC-02", "esperado": ["g1–f3"], "obtenido": "g1–f3", "tiempo_ms": 85, "nodos": 1630, "terminacion": "Decisión"},
+    {"caso": "TAC-03", "esperado": ["f1–b5"], "obtenido": "f1–b5", "tiempo_ms": 101, "nodos": 1940, "terminacion": "Decisión"},
+    {"caso": "TAC-04", "esperado": ["d2–d4"], "obtenido": null, "tiempo_ms": 1000, "nodos": 624, "terminacion": "Tiempo agotado"},
+    {"caso": "TAC-05", "esperado": ["e2–e3"], "obtenido": "e2–e3", "tiempo_ms": 78, "nodos": 1728, "terminacion": "Decisión"}
+  ]
+}

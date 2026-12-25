@@ -1,0 +1,31 @@
+{
+  "Ajedrez": {
+    "Primera jugada": {
+      "banco": "Problemas tácticos de Lichess", "casos": 30, "descripcion": "30 posiciones", "unidad": "decisiones",
+      "criterio": ["Acierto: primera acción incluida en las respuestas aceptadas",
+                   "Fallo: acción no aceptada, inválida o tiempo agotado"]
+    },
+    "Corrección de reglas": {
+      "banco": "Posiciones funcionales, seis familias", "casos": 60, "descripcion": "60 posiciones", "unidad": "comprobaciones",
+      "criterio": ["Acierto: legales, sucesor, fin y utilidades iguales a la referencia",
+                   "Fallo: cualquier diferencia, incluida una acción legal omitida"]
+    },
+    "Partidas contra Stockfish": {
+      "banco": "Stockfish 16 a 1500 Elo", "casos": 20, "descripcion": "20 partidas, 10 por color", "unidad": "partidas",
+      "criterio": ["Se reportan victorias, empates y derrotas, longitud y tiempo",
+                   "Sin umbral de aceptación"]
+    }
+  },
+  "Gato": {
+    "Calidad de decisión": {
+      "banco": "Estados no terminales", "casos": 4520, "descripcion": "4 520 estados", "unidad": "decisiones",
+      "criterio": ["Acierto: acción dentro del conjunto óptimo de un Minimax independiente",
+                   "Fallo: acción no óptima, inválida o tiempo agotado"]
+    },
+    "Corrección de reglas": {
+      "banco": "Estados alcanzables", "casos": 5478, "descripcion": "5 478 estados", "unidad": "comprobaciones",
+      "criterio": ["Acierto: legales, sucesor, fin y utilidades iguales a la referencia",
+                   "Fallo: cualquier diferencia, incluida una acción legal omitida"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "nombre": "Gato",
+  "roles": {"x": "X", "o": "O"},
+  "tablero": {
+    "fluent": "cell", "fila": 0, "columna": 1, "contenido": 2, "vacio": "b",
+    "filas": ["1", "2", "3"], "columnas": ["1", "2", "3"],
+    "ejes": {"columnas": "arriba"},
+    "dibujos": {"x": {"forma": "cruz"}, "o": {"forma": "circulo"}}
+  },
+  "acciones": {
+    "mark": {"texto": "({0},{1})", "destino": [0, 1]}
+  }
+}

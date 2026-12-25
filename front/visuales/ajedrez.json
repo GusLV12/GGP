@@ -1,0 +1,22 @@
+{
+  "nombre": "Ajedrez",
+  "variantes": ["ajedrez_provisional"],
+  "roles": {"blancas": "Blancas", "negras": "Negras"},
+  "tablero": {
+    "fluent": "cell", "columna": 0, "fila": 1, "contenido": 2, "vacio": "b",
+    "filas": ["8", "7", "6", "5", "4", "3", "2", "1"],
+    "columnas": ["a", "b", "c", "d", "e", "f", "g", "h"],
+    "ejes": {"columnas": "abajo"},
+    "ajedrezado": true,
+    "dibujos": {
+      "wk": {"texto": "♔", "relleno": "♚"}, "wq": {"texto": "♕", "relleno": "♛"},
+      "wr": {"texto": "♖", "relleno": "♜"}, "wb": {"texto": "♗", "relleno": "♝"},
+      "wn": {"texto": "♘", "relleno": "♞"}, "wp": {"texto": "♙", "relleno": "♟"},
+      "bk": {"texto": "♚"}, "bq": {"texto": "♛"}, "br": {"texto": "♜"},
+      "bb": {"texto": "♝"}, "bn": {"texto": "♞"}, "bp": {"texto": "♟"}
+    }
+  },
+  "acciones": {
+    "move": {"texto": "{0}{1}–{2}{3}", "origen": [1, 0], "destino": [3, 2]}
+  }
+}
