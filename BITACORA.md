@@ -121,5 +121,7 @@ Tipos de prueba: P, del proyecto; E, revisión de errores; A, de avance; D, dumm
 | 2026-12-24 | UI | Revisión del front: seis errores confirmados, sin corregir | 6 fallas reproducidas | E |
 | 2026-12-25 | C1 | README del proyecto en inglés y en español; primer commit en GitHub | 41 pasan | A, D |
 | 2026-12-25 | C1 | Bitácora y configuración de Git en el repositorio | 41 pasan | A, D |
+| 2026-12-25 | UI | Revisión del front antes de subirlo: los seis errores siguen y aparece otro, con rutas entre comillas | 7 fallas reproducidas | E |
+| 2026-12-25 | UI | Siete errores corregidos y README del front actualizado | 49 pasan | E, D |
 
 Ninguna entrada es de tipo P: el intérprete, el generador y el motor no existen todavía. Tres pruebas del front pueden llegar a serlo: `test_percentil_y_profundidad`, `test_carga_prevista` y `test_revisar_respuestas` (RA-11 y RA-12).
