@@ -50,8 +50,6 @@ front/test_prototipo.py
 *.log
 
 # Herramientas locales y sistema
-.claude/
-.impeccable/
 .vscode/
 .idea/
 *.iml
