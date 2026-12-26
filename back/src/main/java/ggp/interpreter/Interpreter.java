@@ -3,8 +3,8 @@ package ggp.interpreter;
 import java.util.List;
 
 /**
- * Entrada al intérprete: lo que usa el resto del programa. Por ahora llega hasta la validación; falta
- * construir el modelo del juego.
+ * Lectura de una descripción: lo que usa el resto del programa para pasar del texto a reglas válidas. Las
+ * deducciones con esas reglas están en {@code ggp.inference}.
  */
 public final class Interpreter {
     private Interpreter() {
