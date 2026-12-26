@@ -27,11 +27,11 @@ Work in progress.
 | Component | Technology | Status |
 | --- | --- | --- |
 | Interface (`front/`) | Python with Tkinter | Runs with a recorded demo |
-| Interpreter (`back/`) | Java | Lexer and grammar ready; rule validation and inference pending |
+| Interpreter (`back/`) | Java | Lexer, grammar and rule validation ready; inference pending |
 | State generator and engine | Java | Pending |
 | Evaluator | Python, python-chess and Stockfish | Pending |
 
-The interface does not validate rules or play on its own yet: it shows sample matches and results. There are no experimental results for the agent so far.
+The interface is not connected to the core yet, so it does not validate rules or play on its own: it shows sample matches and results. There are no experimental results for the agent so far.
 
 ## Structure
 
@@ -57,7 +57,7 @@ The interface is in Spanish.
 
 ## Checking a rules file
 
-Requires JDK 21 and Maven. For now it checks only the lexical rules and the grammar, and reports the line and column of the first error. From the project root:
+Requires JDK 21 and Maven. It checks the form of the rules and whether they make sense as a game, and reports the line and column of each error. Errors of form, such as a missing parenthesis, are reported one at a time. From the project root:
 
 ```powershell
 cd back

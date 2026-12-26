@@ -27,11 +27,11 @@ Proyecto en desarrollo.
 | Componente | Tecnología | Estado |
 | --- | --- | --- |
 | Interfaz (`front/`) | Python con Tkinter | Funciona con una demostración grabada |
-| Intérprete (`back/`) | Java | Léxico y gramática listos; faltan la validación de reglas y la inferencia |
+| Intérprete (`back/`) | Java | Léxico, gramática y validación de reglas listos; falta la inferencia |
 | Generador de estados y motor | Java | Pendiente |
 | Evaluador | Python, python-chess y Stockfish | Pendiente |
 
-La interfaz todavía no valida reglas ni juega por sí misma: muestra partidas y resultados de ejemplo. Aún no hay resultados experimentales del agente.
+La interfaz todavía no está conectada al núcleo, así que no valida reglas ni juega por sí misma: muestra partidas y resultados de ejemplo. Aún no hay resultados experimentales del agente.
 
 ## Estructura
 
@@ -55,7 +55,7 @@ python -m interfaz
 
 ## Cómo revisar un archivo de reglas
 
-Requiere JDK 21 y Maven. Por ahora solo revisa el léxico y la gramática, y señala la línea y la columna del primer error. Desde la raíz del proyecto:
+Requiere JDK 21 y Maven. Revisa la forma de las reglas y si tienen sentido como juego, y señala la línea y la columna de cada error. Los errores de forma, como un paréntesis faltante, se informan de uno en uno. Desde la raíz del proyecto:
 
 ```powershell
 cd back
