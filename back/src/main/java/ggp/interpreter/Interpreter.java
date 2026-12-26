@@ -3,8 +3,8 @@ package ggp.interpreter;
 import java.util.List;
 
 /**
- * Entrada al intérprete: lo que usa el resto del programa. Por ahora llega hasta una parte de la
- * validación; falta completarla y construir el modelo del juego.
+ * Entrada al intérprete: lo que usa el resto del programa. Por ahora llega hasta la validación; falta
+ * construir el modelo del juego.
  */
 public final class Interpreter {
     private Interpreter() {

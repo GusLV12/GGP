@@ -1,14 +1,12 @@
 package ggp.project;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static ggp.project.Validation.errors;
+import static ggp.project.Validation.validate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ggp.interpreter.Diagnostic;
 import ggp.interpreter.Interpreter;
 import ggp.interpreter.InvalidDescriptionException;
-import ggp.interpreter.Program;
 import ggp.interpreter.Signature;
 import ggp.interpreter.Token;
 import java.util.ArrayDeque;
@@ -51,7 +49,7 @@ class SignatureTest {
     @Test
     void acceptsTheOtherGames() throws Exception {
         for (String text : List.of(Descriptions.subtraction(), Descriptions.rastro())) {
-            assertDoesNotThrow(() -> validate(text));
+            assertEquals(List.of(), errors(text));
         }
     }
 
@@ -134,8 +132,7 @@ class SignatureTest {
                 continue;
             }
             boolean expected = isConsistent(text);
-            // los errores que nombran una variable son de seguridad, no de la signatura
-            boolean actual = errorsOrEmpty(text).stream().allMatch(d -> d.message().startsWith("«?"));
+            boolean actual = errors(text).stream().noneMatch(SignatureTest::isSignatureError);
             assertEquals(expected, actual, () -> text);
             accepted += expected ? 1 : 0;
             rejected += expected ? 0 : 1;
@@ -197,31 +194,18 @@ class SignatureTest {
         }
     }
 
+    /** El cambio también puede provocar errores de seguridad o de dependencias, que se prueban en otra clase. */
+    private static boolean isSignatureError(String error) {
+        return List.of("se usa aquí", "y aquí", "es una palabra reservada", "otro dialecto").stream()
+                .anyMatch(error::contains);
+    }
+
     private static boolean isGrammatical(String text) {
         try {
             Interpreter.parse(Interpreter.tokenize(text));
             return true;
         } catch (InvalidDescriptionException e) {
             return false;
-        }
-    }
-
-    private static Program validate(String text) throws InvalidDescriptionException {
-        return Interpreter.validate(Interpreter.parse(Interpreter.tokenize(text)));
-    }
-
-    private static List<String> errors(String text) {
-        var exception = assertThrows(InvalidDescriptionException.class, () -> validate(text));
-        assertTrue(exception.diagnostics().stream().allMatch(d -> d.level() == Diagnostic.Level.STATIC));
-        return exception.diagnostics().stream().map(d -> d.line() + ":" + d.column() + " " + d.message()).toList();
-    }
-
-    private static List<Diagnostic> errorsOrEmpty(String text) {
-        try {
-            validate(text);
-            return List.of();
-        } catch (InvalidDescriptionException e) {
-            return e.diagnostics();
         }
     }
 }

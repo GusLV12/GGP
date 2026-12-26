@@ -1,12 +1,9 @@
 package ggp.project;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static ggp.project.Validation.errors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ggp.interpreter.Diagnostic;
-import ggp.interpreter.Interpreter;
-import ggp.interpreter.InvalidDescriptionException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,7 +33,7 @@ class SafetyTest {
         for (String text : List.of("(<= (legal ?p noop) (role ?p) (not (true (control ?p))))",
                 "(<= (p ?a) (distinct ?a ?b) (q (f ?a) ?b))", "(<= p (not q))",
                 Descriptions.ticTacToe(), Descriptions.subtraction(), Descriptions.rastro())) {
-            assertDoesNotThrow(() -> Interpreter.validate(Interpreter.parse(Interpreter.tokenize(text))));
+            assertEquals(List.of(), errors(text));
         }
     }
 
@@ -116,9 +113,9 @@ class SafetyTest {
 
     private static String randomLiteral(Random random) {
         return switch (random.nextInt(6)) {
-            case 0 -> "(not (h" + randomArguments(random) + "))";
+            case 0 -> "(not (q" + randomArguments(random) + "))";
             case 1 -> "(distinct" + randomArguments(random) + ")";
-            default -> "(h" + randomArguments(random) + ")";
+            default -> "(q" + randomArguments(random) + ")";
         };
     }
 
@@ -129,15 +126,5 @@ class SafetyTest {
 
     private static Set<String> variables(String text) {
         return VARIABLE.matcher(text).results().map(match -> match.group()).collect(Collectors.toSet());
-    }
-
-    private static List<String> errors(String text) {
-        try {
-            Interpreter.validate(Interpreter.parse(Interpreter.tokenize(text)));
-            return List.of();
-        } catch (InvalidDescriptionException e) {
-            assertTrue(e.diagnostics().stream().allMatch(d -> d.level() == Diagnostic.Level.STATIC), e.getMessage());
-            return e.diagnostics().stream().map(d -> d.line() + ":" + d.column() + " " + d.message()).toList();
-        }
     }
 }

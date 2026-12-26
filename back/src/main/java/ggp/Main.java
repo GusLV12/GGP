@@ -2,6 +2,7 @@ package ggp;
 
 import ggp.interpreter.Interpreter;
 import ggp.interpreter.InvalidDescriptionException;
+import ggp.interpreter.Program;
 import ggp.interpreter.Rule;
 import ggp.interpreter.Token;
 import java.io.IOException;
@@ -34,10 +35,10 @@ public final class Main {
         try {
             List<Token> tokens = Interpreter.tokenize(readDescription(Path.of(args[0])));
             List<Rule> rules = Interpreter.parse(tokens);
-            Interpreter.validate(rules);
-            System.out.printf("Sin errores en lo revisado: %d tokens, %d sentencias.%n", tokens.size(), rules.size());
-            System.out.println("Falta comprobar la estratificación, la recursión y el uso de las "
-                    + "palabras reservadas.");
+            Program program = Interpreter.validate(rules);
+            long strata = program.strata().values().stream().distinct().count();
+            System.out.printf("Descripción válida: %d tokens, %d sentencias; estratos: %d.%n",
+                    tokens.size(), rules.size(), strata);
             return VALID;
         } catch (InvalidDescriptionException e) {
             System.out.println(e.getMessage());
