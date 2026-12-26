@@ -36,7 +36,7 @@ public final class Main {
             List<Rule> rules = Interpreter.parse(tokens);
             Interpreter.validate(rules);
             System.out.printf("Sin errores en lo revisado: %d tokens, %d sentencias.%n", tokens.size(), rules.size());
-            System.out.println("Falta comprobar la seguridad, la estratificación, la recursión y el uso de las "
+            System.out.println("Falta comprobar la estratificación, la recursión y el uso de las "
                     + "palabras reservadas.");
             return VALID;
         } catch (InvalidDescriptionException e) {

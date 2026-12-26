@@ -39,7 +39,7 @@ final class Parser {
 
     // ---- un método por cada parte de la gramática
 
-    /** sentencia ::= átomo | ( <= átomo literal* ) */
+    /** {@code sentencia ::= átomo | ( <= átomo literal* )} */
     private Rule parseSentence() throws InvalidDescriptionException {
         Token first = tokens.get(position);
         require(first.type() != Token.Type.CLOSE_PAREN, "Este paréntesis no cierra ninguna lista", first);
