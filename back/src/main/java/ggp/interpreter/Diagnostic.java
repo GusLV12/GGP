@@ -8,7 +8,8 @@ public record Diagnostic(Level level, String message, int line, int column) impl
     /** Etapa del análisis que encontró el error. */
     public enum Level {
         LEXICAL("Léxico"),
-        SYNTACTIC("Sintáctico");
+        SYNTACTIC("Sintáctico"),
+        STATIC("Estático");
 
         private final String label;
 
@@ -20,6 +21,11 @@ public record Diagnostic(Level level, String message, int line, int column) impl
         public String label() {
             return label;
         }
+    }
+
+    /** Diagnóstico que señala el lugar donde empieza un token. */
+    static Diagnostic at(Level level, String message, Token place) {
+        return new Diagnostic(level, message, place.line(), place.column());
     }
 
     @Override

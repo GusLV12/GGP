@@ -23,6 +23,11 @@ final class Descriptions {
         return read("src/test/resources/resta.gdl");
     }
 
+    /** Juego por turnos con un tablero distinto al del Gato. */
+    static String rastro() throws IOException {
+        return read("src/test/resources/rastro.gdl");
+    }
+
     private static String read(String path) throws IOException {
         return Files.readString(Path.of(path)).replace("\r\n", "\n");
     }

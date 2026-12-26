@@ -10,7 +10,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Revisa el léxico y la gramática de un archivo de reglas desde la terminal. */
+/** Revisa un archivo de reglas desde la terminal. */
 public final class Main {
     private static final int VALID = 0;
     private static final int REJECTED = 1;
@@ -34,8 +34,10 @@ public final class Main {
         try {
             List<Token> tokens = Interpreter.tokenize(readDescription(Path.of(args[0])));
             List<Rule> rules = Interpreter.parse(tokens);
-            System.out.printf("Léxico y gramática correctos: %d tokens, %d sentencias. Falta validar las reglas.%n",
-                    tokens.size(), rules.size());
+            Interpreter.validate(rules);
+            System.out.printf("Sin errores en lo revisado: %d tokens, %d sentencias.%n", tokens.size(), rules.size());
+            System.out.println("Falta comprobar la seguridad, la estratificación, la recursión y el uso de las "
+                    + "palabras reservadas.");
             return VALID;
         } catch (InvalidDescriptionException e) {
             System.out.println(e.getMessage());

@@ -3,8 +3,8 @@ package ggp.interpreter;
 import java.util.List;
 
 /**
- * Entrada al intérprete: lo que usa el resto del programa. Por ahora llega hasta el árbol de sintaxis;
- * falta validar las reglas y construir el modelo del juego.
+ * Entrada al intérprete: lo que usa el resto del programa. Por ahora llega hasta una parte de la
+ * validación; falta completarla y construir el modelo del juego.
  */
 public final class Interpreter {
     private Interpreter() {
@@ -26,5 +26,14 @@ public final class Interpreter {
      */
     public static List<Rule> parse(List<Token> tokens) throws InvalidDescriptionException {
         return Parser.parse(tokens);
+    }
+
+    /**
+     * Comprueba que las reglas tengan sentido y las deja listas para usarse, sin {@code or}.
+     *
+     * @throws InvalidDescriptionException con todos los errores encontrados, en el orden del archivo
+     */
+    public static Program validate(List<Rule> rules) throws InvalidDescriptionException {
+        return Validator.validate(rules);
     }
 }
