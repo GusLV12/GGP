@@ -27,8 +27,8 @@ Work in progress.
 | Component | Technology | Status |
 | --- | --- | --- |
 | Interface (`front/`) | Python with Tkinter | Runs with a recorded demo |
-| Interpreter (`back/`) | Java | Lexer, grammar and rule validation ready; inference pending |
-| State generator and engine | Java | Pending |
+| Interpreter (`back/`) | Java | Reads and validates the rules, and answers what each player can do, where a move leads and who wins |
+| Full game exploration and decision engine | Java | Pending |
 | Evaluator | Python, python-chess and Stockfish | Pending |
 
 The interface is not connected to the core yet, so it does not validate rules or play on its own: it shows sample matches and results. There are no experimental results for the agent so far.
@@ -57,7 +57,7 @@ The interface is in Spanish.
 
 ## Checking a rules file
 
-Requires JDK 21 and Maven. It checks the form of the rules and whether they make sense as a game, and reports the line and column of each error. Errors of form, such as a missing parenthesis, are reported one at a time. From the project root:
+Requires JDK 21 and Maven. It checks the form of the rules and whether they make sense as a game, and reports the line and column of each error. Errors of form, such as a missing parenthesis, are reported one at a time. If the file is correct, it shows the players, the initial state and the actions each player can choose. From the project root:
 
 ```powershell
 cd back

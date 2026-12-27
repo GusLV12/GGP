@@ -102,6 +102,16 @@ Un hito es un commit importante, con etiqueta `hito-<n>-<nombre>`. Necesita al m
 | H8 | ajedrez.gdl | 2027-04-15 | E5 | Coincidencia con python-chess |
 | H9 | Resultados contra Stockfish | 2027-04-30 | G3 | 20 partidas registradas |
 
+## Velocidad del intérprete
+
+Medida el 26 de diciembre de 2026 con `ggp.project.PerformanceReport`, en el equipo de desarrollo y con partidas al azar. Los tiempos cambian según el equipo y sirven para comparar versiones.
+
+| Juego | Cargar (ms) | Consultar un estado (µs) | Obtener el siguiente (µs) | Partidas por segundo |
+|---|---|---|---|---|
+| Resta | 0.13 | 2.7 | 1.8 | 82 000 |
+| Gato | 0.10 | 8.7 | 7.7 | 7 700 |
+| Rastro | 0.17 | 34.2 | 6.2 | 2 100 |
+
 ## Registro
 
 Tipos de prueba: P, del proyecto; E, revisión de errores; A, de avance; D, dummy. Solo P se sube a Git y solo P cuenta como evidencia del sistema.
@@ -131,5 +141,9 @@ Tipos de prueba: P, del proyecto; E, revisión de errores; A, de avance; D, dumm
 | 2026-12-25 | E2 | Validación, bloque 2: cada variable toma su valor de una condición positiva (RA-05) | 80 de 80 pasan con `mvn test` | P |
 | 2026-12-25 | E2 | Validación, bloque 3: estratos, recursión y uso de las palabras reservadas (RA-06 a RA-08, hito H2). Se rechazan las 11 descripciones defectuosas del reporte | 97 de 97 pasan con `mvn test` | P |
 | 2026-12-25 | E2 | Auditoría de H2: 139 509 programas contra otra implementación en Python y fallas a propósito. Se corrigió el tiempo de revisión de reglas muy grandes y que confundir `next` con `true` señalara también reglas correctas | 0 diferencias; 2 fallas reproducidas, ya pasan | E |
+| 2026-12-25 | E2 | Intérprete, bloque 1: deducción de hechos por estratos | 107 de 107 pasan con `mvn test` | P |
+| 2026-12-26 | E2 | Intérprete, bloques 2 y 3: carga del juego, acciones legales, estado siguiente, fin y resultado (RA-09 y RA-10, hito H3). Coincide con la tabla completa de la resta y con los ejemplos del Gato del reporte | 122 de 122 pasan con `mvn test` | P |
+| 2026-12-26 | E2 | Auditoría de H3: 38 418 programas contra otra implementación en Python y fallas a propósito. Se corrigieron los códigos hash de los estados, que casi siempre se repetían | 0 diferencias; 1 falla reproducida, ya pasa | E |
+| 2026-12-26 | E2 | Auditoría conjunta de H1, H2 y H3: 124 503 descripciones, del texto a la partida. Se corrigieron dos mensajes del programa de terminal | 0 errores inesperados; 2 fallas reproducidas, ya pasan | E |
 
-Las entradas de tipo P son las del léxico, la gramática y la validación. Faltan la inferencia, el generador y el motor. Tres pruebas del front pueden llegar a serlo: `test_percentil_y_profundidad`, `test_carga_prevista` y `test_revisar_respuestas` (RA-11 y RA-12).
+Las entradas de tipo P son las del léxico, la gramática, la validación y el intérprete. Faltan la exploración completa del juego y el motor. Tres pruebas del front pueden llegar a serlo: `test_percentil_y_profundidad`, `test_carga_prevista` y `test_revisar_respuestas` (RA-11 y RA-12).
