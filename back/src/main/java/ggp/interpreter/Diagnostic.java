@@ -9,7 +9,8 @@ public record Diagnostic(Level level, String message, int line, int column) impl
     public enum Level {
         LEXICAL("Léxico"),
         SYNTACTIC("Sintáctico"),
-        STATIC("Estático");
+        STATIC("Estático"),
+        SEMANTIC("Semántico");
 
         private final String label;
 

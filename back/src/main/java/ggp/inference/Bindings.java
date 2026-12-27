@@ -71,6 +71,21 @@ final class Bindings {
         return previous.equals(value);
     }
 
+    /** Indica si todas las variables de estos términos ya tienen valor. */
+    boolean coverAll(List<Term> terms) {
+        for (Term term : terms) {
+            boolean covered = switch (term) {
+                case Term.Variable variable -> values.containsKey(variable.name().text());
+                case Term.Constant constant -> true;
+                case Term.Function function -> coverAll(function.arguments());
+            };
+            if (!covered) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Escribe el átomo con los valores actuales; todas sus variables deben tener uno. */
     Atom apply(Atom atom) {
         return atom.arguments().isEmpty() ? atom : new Atom(atom.name(), applyAll(atom.arguments()));

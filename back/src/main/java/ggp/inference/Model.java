@@ -12,12 +12,23 @@ import java.util.Set;
  *
  * <p>Los hechos se agrupan por relación, porque cada condición de una regla consulta una sola. Conservan el
  * orden en que se dedujeron, para que dos ejecuciones iguales den la misma respuesta.
+ *
+ * <p>Un modelo puede apoyarse en otro ya terminado: agrega relaciones nuevas sin copiar las anteriores.
  */
 public final class Model {
     private final Map<String, Set<Atom>> facts = new HashMap<>();
+    private final Model base;
     private int size;
 
+    /** Modelo vacío que no se apoya en otro. */
     Model() {
+        base = null;
+    }
+
+    /** Modelo que empieza con todo lo que tiene {@code base}; las relaciones que agregue deben ser otras. */
+    Model(Model base) {
+        this.base = base;
+        size = base.size;
     }
 
     public boolean contains(Atom fact) {
@@ -26,7 +37,11 @@ public final class Model {
 
     /** Hechos de una relación, o un conjunto vacío si no se dedujo ninguno. No se puede modificar. */
     public Set<Atom> factsOf(String relation) {
-        return Collections.unmodifiableSet(facts.getOrDefault(relation, Set.of()));
+        Set<Atom> own = facts.get(relation);
+        if (own != null) {
+            return Collections.unmodifiableSet(own);
+        }
+        return base == null ? Set.of() : base.factsOf(relation);
     }
 
     /** Agrega un hecho e indica si era nuevo. */

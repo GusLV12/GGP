@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -33,14 +34,16 @@ class InferenceTest {
     /** Sección «Modelo estático» del juego de la resta: las cinco restas posibles y ninguna más. */
     @Test
     void derivesTheStaticModelOfSubtraction() throws Exception {
-        Model model = engine(Descriptions.subtraction()).infer(List.of());
+        Model model = engine(Descriptions.subtraction()).fixedModel();
         assertEquals(Set.of("(minus 1 1 0)", "(minus 2 1 1)", "(minus 3 1 2)", "(minus 2 2 0)", "(minus 3 2 1)"),
                 facts(model, "minus"));
         assertEquals(Set.of("(role p1)", "(role p2)"), facts(model, "role"));
         assertEquals(Set.of("(init (pile 3))", "(init (control p1))"), facts(model, "init"));
         assertEquals(Set.of(), facts(model, "terminal"));
-        // sin estado nadie tiene el turno, así que las reglas dan «noop» a los dos
-        assertEquals(Set.of("(legal p1 noop)", "(legal p2 noop)"), facts(model, "legal"));
+        assertEquals(Set.of(), facts(model, "legal"));
+        // con un estado vacío nadie tiene el turno, así que las reglas dan «noop» a los dos
+        assertEquals(Set.of("(legal p1 noop)", "(legal p2 noop)"),
+                facts(engine(Descriptions.subtraction()).inferState(List.of()), "legal"));
     }
 
     /** Secciones «Legalidad» y «Transición» de la resta, desde el estado inicial. */
@@ -49,9 +52,9 @@ class InferenceTest {
         InferenceEngine engine = engine(Descriptions.subtraction());
         String state = "(true (pile 3)) (true (control p1))";
         assertEquals(Set.of("(legal p1 (take 1))", "(legal p1 (take 2))", "(legal p2 noop)"),
-                facts(engine.infer(atoms(state)), "legal"));
+                facts(infer(engine, atoms(state)), "legal"));
         assertEquals(Set.of("(next (pile 1))", "(next (control p2))"),
-                facts(engine.infer(atoms(state + "(does p1 (take 2)) (does p2 noop)")), "next"));
+                facts(infer(engine, atoms(state + "(does p1 (take 2)) (does p2 noop)")), "next"));
     }
 
     /** Tabla «Evaluación de las reglas de transición del Gato»: 1 hecho nuevo, 8 que se conservan y el turno. */
@@ -59,13 +62,13 @@ class InferenceTest {
     void derivesTheFirstTransitionOfTicTacToe() throws Exception {
         InferenceEngine engine = engine(Descriptions.ticTacToe());
         String state = board("bbb bbb bbb", "x");
-        Model model = engine.infer(atoms(state));
+        Model model = infer(engine, atoms(state));
         assertEquals(10, facts(model, "legal").size());
         assertTrue(facts(model, "legal").contains("(legal o noop)"));
         assertEquals(29, facts(model, "base").size());
         assertEquals(20, facts(model, "input").size());
 
-        Set<String> next = facts(engine.infer(atoms(state + "(does x (mark 2 2)) (does o noop)")), "next");
+        Set<String> next = facts(infer(engine, atoms(state + "(does x (mark 2 2)) (does o noop)")), "next");
         assertEquals(facts(board("bbb bxb bbb", "o").replace("(true ", "(next ")), next);
     }
 
@@ -73,14 +76,14 @@ class InferenceTest {
     @Test
     void derivesTheFinalStatesOfTicTacToe() throws Exception {
         InferenceEngine engine = engine(Descriptions.ticTacToe());
-        Model victory = engine.infer(atoms(board("xob bxo bbx", "o")));
+        Model victory = infer(engine, atoms(board("xob bxo bbx", "o")));
         assertEquals(Set.of("(line x)"), facts(victory, "line"));
         assertEquals(Set.of("open"), facts(victory, "open"));
         assertEquals(Set.of(), facts(victory, "board_full"));
         assertEquals(Set.of("terminal"), facts(victory, "terminal"));
         assertEquals(Set.of("(goal x 100)", "(goal o 0)"), facts(victory, "goal"));
 
-        Model draw = engine.infer(atoms(board("xox xoo oxx", "o")));
+        Model draw = infer(engine, atoms(board("xox xoo oxx", "o")));
         assertEquals(Set.of(), facts(draw, "line"));
         assertEquals(Set.of(), facts(draw, "open"));
         assertEquals(Set.of("board_full"), facts(draw, "board_full"));
@@ -90,17 +93,17 @@ class InferenceTest {
     /** Las condiciones se comprueban aunque la regla las escriba antes de dar valor a sus variables. */
     @Test
     void acceptsConditionsInAnyOrder() throws Exception {
-        assertEquals(Set.of("(p b)"), facts(engine("""
+        assertEquals(Set.of("(p b)"), derived("p", """
                 (q a) (q b) (q c) (r a)
-                (<= (p ?x) (not (r ?x)) (distinct ?x c) (q ?x))""").infer(List.of()), "p"));
-        assertEquals(Set.of("(p (f a))"), facts(engine("""
+                (<= (p ?x) (not (r ?x)) (distinct ?x c) (q ?x))"""));
+        assertEquals(Set.of("(p (f a))"), derived("p", """
                 (q (f a)) (q (g a)) (q a) (r (f a))
-                (<= (p (f ?x)) (r (f ?x)) (q (f ?x)))""").infer(List.of()), "p"));
+                (<= (p (f ?x)) (r (f ?x)) (q (f ?x)))"""));
         // un hecho de entrada con otra forma no cumple la condición, pero tampoco interrumpe el cálculo
-        assertEquals(Set.of("(p a)"), facts(engine("(<= (p ?x) (true (f ?x b)))")
-                .infer(atoms("(true (f a)) (true (f a b)) (true a)")), "p"));
+        assertEquals(Set.of("(p a)"), facts(
+                infer(engine("(<= (p ?x) (true (f ?x b)))"), atoms("(true (f a)) (true (f a b)) (true a)")), "p"));
         // una variable repetida debe tomar siempre el mismo valor
-        assertEquals(Set.of("(p a)"), facts(engine("(q a a) (q a b) (<= (p ?x) (q ?x ?x))").infer(List.of()), "p"));
+        assertEquals(Set.of("(p a)"), derived("p", "(q a a) (q a b) (<= (p ?x) (q ?x ?x))"));
     }
 
     /** Recursión: los caminos de un grafo son los que da el algoritmo de Warshall. */
@@ -134,7 +137,7 @@ class InferenceTest {
                     }
                 }
             }
-            assertEquals(expected, facts(engine(text.toString()).infer(List.of()), "path"), text::toString);
+            assertEquals(expected, derived("path", text.toString()), text::toString);
         }
     }
 
@@ -151,13 +154,13 @@ class InferenceTest {
             Program program = Validation.validate(text);
             List<Atom> input = atoms("(true a) (true (f b)) (does a b)");
             Set<String> expected = modelByDefinition(program, input);
-            assertEquals(expected, allFacts(program, new InferenceEngine(program).infer(input)), () -> text);
+            assertEquals(expected, allFacts(program, infer(new InferenceEngine(program), input)), () -> text);
 
             // el significado no depende del orden en que estén escritas las reglas
             List<Rule> shuffled = new ArrayList<>(program.rules());
             Collections.shuffle(shuffled, random);
             Program reordered = new Program(shuffled, program.signature(), program.strata());
-            assertEquals(expected, allFacts(program, new InferenceEngine(reordered).infer(input)), () -> text);
+            assertEquals(expected, allFacts(program, infer(new InferenceEngine(reordered), input)), () -> text);
             derived += expected.size();
         }
         assertTrue(derived > 20_000, derived + " hechos");
@@ -174,26 +177,33 @@ class InferenceTest {
         }
         InferenceEngine engine = engine(text.toString());
         assertTimeoutPreemptively(Duration.ofSeconds(20), () ->
-                assertEquals(length * (length + 1) / 2, engine.infer(List.of()).factsOf("path").size()));
+                assertEquals(length * (length + 1) / 2, engine.inferState(List.of()).factsOf("path").size()));
     }
 
     /** Una regla puede generar más hechos de los que caben en memoria; se detiene con un aviso. */
     @Test
     void stopsWhenARuleDerivesTooManyFacts() throws Exception {
         String digits = "(d 0) (d 1) (d 2) (d 3) (d 4) (d 5) (d 6) (d 7) (d 8) (d 9)\n";
-        InferenceEngine large = engine(digits + "(<= (p ?a ?b ?c ?d ?e ?f ?g ?h) (d ?a) (d ?b) (d ?c) (d ?d)"
-                + " (d ?e) (d ?f) (d ?g) (d ?h))");
+        String rule = "(<= (p ?a ?b ?c ?d ?e ?f ?g ?h) (d ?a) (d ?b) (d ?c) (d ?d) (d ?e) (d ?f) (d ?g) (d ?h)";
+        InferenceEngine large = engine(digits + rule + " (true on))");
         assertTimeoutPreemptively(Duration.ofSeconds(20),
-                () -> assertThrows(InferenceLimitException.class, () -> large.infer(List.of())));
+                () -> assertThrows(InferenceLimitException.class, () -> infer(large, atoms("(true on)"))));
+        // cuenta también lo que ya se había deducido: 600 000 hechos fijos y 600 000 del estado
+        InferenceEngine split = engine(digits + "(<= (e ?a) (d ?a) (distinct ?a 0) (distinct ?a 1) (distinct ?a 2)"
+                + " (distinct ?a 3)) (<= (p ?a ?b ?c ?d ?f ?g) (d ?a) (d ?b) (d ?c) (d ?d) (d ?f) (e ?g))"
+                + " (<= (q ?a ?b ?c ?d ?f ?g) (p ?a ?b ?c ?d ?f ?g) (true on))");
+        assertThrows(InferenceLimitException.class, () -> infer(split, atoms("(true on)")));
+        // si no depende del estado, el aviso aparece al preparar las reglas
+        assertThrows(InferenceLimitException.class, () -> engine(digits + rule + ")"));
         InferenceEngine small = engine(digits + "(<= (p ?a ?b ?c ?d) (d ?a) (d ?b) (d ?c) (d ?d))");
-        assertEquals(10_000, small.infer(List.of()).factsOf("p").size());
+        assertEquals(10_000, small.fixedModel().factsOf("p").size());
     }
 
     /** Cada condición y cada nivel de un término ocupan la pila de llamadas; se avisa antes de agotarla. */
     @Test
     void stopsBeforeExhaustingTheCallStack() throws Exception {
         String conditions = " (q ?x)".repeat(999);
-        assertEquals(1, engine("(q a) (<= (p ?x) (q ?x)" + conditions + ")").infer(List.of()).factsOf("p").size());
+        assertEquals(1, derived("p", "(q a) (<= (p ?x) (q ?x)" + conditions + ")").size());
         InferenceLimitException tooMany = assertThrows(InferenceLimitException.class,
                 () -> engine("(q a)\n(<= (p ?x) (q ?x) (q ?x)" + conditions + ")"));
         assertEquals("La regla de la línea 2 tiene más de 1000 condiciones", tooMany.getMessage());
@@ -202,12 +212,51 @@ class InferenceTest {
         InferenceEngine counter = engine("(q a) (<= (next (s ?n)) (true ?n)" + " (q a)".repeat(999) + ")");
         List<Atom> state = atoms("(true 0)");
         for (int turn = 1; turn <= 999; turn++) {
-            Atom next = counter.infer(state).factsOf("next").iterator().next();
+            Atom next = infer(counter, state).factsOf("next").iterator().next();
             state = List.of(new Atom(state.getFirst().name(), next.arguments()));
         }
         List<Atom> deepest = List.of(new Atom(state.getFirst().name(),
-                counter.infer(state).factsOf("next").iterator().next().arguments()));
-        assertThrows(InferenceLimitException.class, () -> counter.infer(deepest));
+                infer(counter, state).factsOf("next").iterator().next().arguments()));
+        assertThrows(InferenceLimitException.class, () -> infer(counter, deepest));
+    }
+
+    /** Las jugadas se agregan sobre el modelo del estado sin cambiarlo; así se prueban varias desde el mismo. */
+    @Test
+    void keepsTheStateModelUnchanged() throws Exception {
+        InferenceEngine engine = engine("""
+                (q a) (<= (always ?x) (q ?x)) (<= (now ?x) (true ?x))
+                (<= (next ?x) (now ?x) (not (does r ?x))) (<= (next (moved ?x)) (does r ?x))""");
+        Model state = engine.inferState(List.of(term("a"), term("b")));
+        Term role = term("r");
+        for (String action : List.of("a", "b", "a")) {
+            String other = action.equals("a") ? "b" : "a";
+            assertEquals(Set.of("(next " + other + ")", "(next (moved " + action + "))"),
+                    facts(engine.inferMoves(state, Map.of(role, term(action))), "next"));
+        }
+        assertEquals(Set.of(), facts(state, "next"));
+        assertEquals(Set.of("(now a)", "(now b)"), facts(state, "now"));
+        assertEquals(Set.of(), facts(engine.fixedModel(), "now"));
+        assertEquals(Set.of("(always a)"), facts(engine.fixedModel(), "always"));
+        assertThrows(UnsupportedOperationException.class, () -> engine.fixedModel().factsOf("q").clear());
+    }
+
+    /** Hechos de una relación que se deducen sin conocer ningún estado. */
+    private static Set<String> derived(String relation, String text) throws Exception {
+        return facts(engine(text).fixedModel(), relation);
+    }
+
+    /** Separa los hechos «true» y «does» y calcula con ellos el modelo completo. */
+    private static Model infer(InferenceEngine engine, List<Atom> input) {
+        List<Term> fluents = new ArrayList<>();
+        Map<Term, Term> actions = new LinkedHashMap<>();
+        for (Atom fact : input) {
+            if (fact.name().text().equals("true")) {
+                fluents.add(fact.arguments().getFirst());
+            } else {
+                actions.put(fact.arguments().getFirst(), fact.arguments().getLast());
+            }
+        }
+        return engine.inferMoves(engine.inferState(fluents), actions);
     }
 
     private static InferenceEngine engine(String text) throws Exception {

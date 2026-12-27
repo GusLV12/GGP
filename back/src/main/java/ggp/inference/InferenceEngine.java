@@ -5,15 +5,16 @@ import ggp.interpreter.Literal;
 import ggp.interpreter.Program;
 import ggp.interpreter.Rule;
 import ggp.interpreter.Term;
+import ggp.interpreter.Token;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * Calcula el modelo estándar de una descripción. Parte de los hechos conocidos, aplica las reglas y repite
@@ -23,204 +24,108 @@ import java.util.TreeMap;
  * pertenece a un estrato anterior y ya está completa. Gracias a la validación, el cálculo siempre termina.
  */
 public final class InferenceEngine {
-    /** Tope de hechos por consulta. Cada uno ocupa cientos de bytes; más de esto podría agotar la memoria. */
-    private static final int MAX_FACTS = 1_000_000;
+    private static final Token TRUE = new Token(Token.Type.IDENTIFIER, "true", 1, 1);
+    private static final Token DOES = new Token(Token.Type.IDENTIFIER, "does", 1, 1);
 
-    /** Tope de condiciones por regla: cada una es una llamada más en la búsqueda y la pila es limitada. */
-    private static final int MAX_CONDITIONS = 1_000;
+    /** Lo que se cumple siempre, sin importar el estado ni las jugadas, como {@code (role x)}. */
+    private final Model fixed = new Model();
 
-    /** Tope de términos anidados, por la misma razón. Lo alcanza un contador como (s (s 0)) que nunca para. */
-    private static final int MAX_DEPTH = 1_000;
+    /** Reglas que dependen del estado, pero no de las jugadas: quién puede hacer qué y si la partida terminó. */
+    private final RuleLayer stateRules;
 
-    /** Hechos que la descripción da directamente, como {@code (role x)}: se cumplen siempre. */
-    private final List<Atom> facts = new ArrayList<>();
-
-    /** Reglas con condiciones de cada estrato, del primero al último. */
-    private final Collection<List<Rule>> strata;
+    /** Reglas que dependen de las jugadas: el estado siguiente. */
+    private final RuleLayer moveRules;
 
     /**
-     * Copias de las reglas por relación consultada: cada una empieza por una condición sobre esa relación.
-     * Sirven para continuar solo a partir de los hechos nuevos.
-     */
-    private final Map<String, List<Rule>> rulesByFirstCondition = new HashMap<>();
-
-    /**
-     * Prepara las reglas para consultarlas muchas veces.
+     * Prepara las reglas para consultarlas muchas veces y calcula de una vez lo que no cambia.
      *
-     * @throws InferenceLimitException si una regla tiene demasiadas condiciones
+     * @throws InferenceLimitException si una regla tiene demasiadas condiciones o se generan demasiados hechos
      */
     public InferenceEngine(Program program) {
-        Map<Integer, List<Rule>> byStratum = new TreeMap<>();
+        Map<String, List<String>> consultedBy = consultedBy(program.rules());
+        Set<String> dependOnMoves = dependentsOf(DOES.text(), consultedBy);
+        Set<String> dependOnState = dependentsOf(TRUE.text(), consultedBy);
+        List<Rule> forFixed = new ArrayList<>();
+        List<Rule> forState = new ArrayList<>();
+        List<Rule> forMoves = new ArrayList<>();
         for (Rule rule : program.rules()) {
-            if (rule.body().isEmpty()) {
-                facts.add(rule.head());
-                continue;
+            String head = rule.head().name().text();
+            if (dependOnMoves.contains(head)) {
+                forMoves.add(rule);
+            } else if (dependOnState.contains(head)) {
+                forState.add(rule);
+            } else {
+                forFixed.add(rule);
             }
-            if (rule.body().size() > MAX_CONDITIONS) {
-                throw new InferenceLimitException("La regla de la línea " + rule.head().name().line()
-                        + " tiene más de " + MAX_CONDITIONS + " condiciones");
-            }
-            Rule ordered = withChecksLast(rule);
-            int stratum = program.strata().get(rule.head().name().text());
-            byStratum.computeIfAbsent(stratum, key -> new ArrayList<>()).add(ordered);
-            addRecursiveVersions(ordered, stratum, program.strata());
         }
-        strata = byStratum.values();
+        stateRules = new RuleLayer(forState, program.strata());
+        moveRules = new RuleLayer(forMoves, program.strata());
+        new RuleLayer(forFixed, program.strata()).complete(fixed);
+    }
+
+    /** Para cada relación, las conclusiones de las reglas que la consultan. */
+    private static Map<String, List<String>> consultedBy(List<Rule> rules) {
+        Map<String, List<String>> consultedBy = new HashMap<>();
+        for (Rule rule : rules) {
+            for (Literal literal : rule.body()) {
+                Atom atom = switch (literal) {
+                    case Literal.Positive positive -> positive.atom();
+                    case Literal.Negative negative -> negative.atom();
+                    default -> null;
+                };
+                if (atom != null) {
+                    consultedBy.computeIfAbsent(atom.name().text(), name -> new ArrayList<>())
+                            .add(rule.head().name().text());
+                }
+            }
+        }
+        return consultedBy;
+    }
+
+    /** Relaciones que dependen de otra, directamente o a través de las demás. */
+    private static Set<String> dependentsOf(String relation, Map<String, List<String>> consultedBy) {
+        Set<String> dependents = new HashSet<>();
+        Deque<String> pending = new ArrayDeque<>(List.of(relation));
+        while (!pending.isEmpty()) {
+            for (String head : consultedBy.getOrDefault(pending.pop(), List.of())) {
+                if (dependents.add(head)) {
+                    pending.push(head);
+                }
+            }
+        }
+        return dependents;
+    }
+
+    /** Hechos que se cumplen siempre: no dependen del estado ni de las jugadas. */
+    public Model fixedModel() {
+        return fixed;
     }
 
     /**
-     * Pone al final las condiciones {@code not} y {@code distinct}: solo comprueban valores, así que antes las
-     * condiciones positivas deben haber dado uno a cada variable.
-     */
-    private static Rule withChecksLast(Rule rule) {
-        List<Literal> ordered = new ArrayList<>(rule.body().size());
-        rule.body().stream().filter(Literal.Positive.class::isInstance).forEach(ordered::add);
-        rule.body().stream().filter(literal -> !(literal instanceof Literal.Positive)).forEach(ordered::add);
-        return new Rule(rule.head(), ordered);
-    }
-
-    /** Solo hacen falta para las relaciones del mismo estrato: las anteriores ya no cambian. */
-    private void addRecursiveVersions(Rule rule, int stratum, Map<String, Integer> strata) {
-        for (int i = 0; i < rule.body().size(); i++) {
-            if (rule.body().get(i) instanceof Literal.Positive positive
-                    && strata.get(positive.atom().name().text()) == stratum) {
-                List<Literal> body = new ArrayList<>(rule.body());
-                body.addFirst(body.remove(i));
-                rulesByFirstCondition.computeIfAbsent(positive.atom().name().text(), name -> new ArrayList<>())
-                        .add(new Rule(rule.head(), body));
-            }
-        }
-    }
-
-    /**
-     * Deduce todo lo que se sigue de las reglas y de los hechos dados.
+     * Deduce todo lo que se cumple en un estado antes de que alguien juegue.
      *
-     * @param input hechos sin variables, normalmente {@code true} para el estado y {@code does} para las jugadas
+     * @param fluents contenido del estado, sin variables
      * @throws InferenceLimitException si las reglas generan demasiados hechos o términos demasiado anidados
      */
-    public Model infer(Collection<Atom> input) {
-        Model model = new Model();
-        facts.forEach(model::add);
-        input.forEach(model::add);
-        for (List<Rule> rules : strata) {
-            completeStratum(rules, model);
-        }
+    public Model inferState(Collection<Term> fluents) {
+        Model model = new Model(fixed);
+        fluents.forEach(fluent -> model.add(new Atom(TRUE, List.of(fluent))));
+        stateRules.complete(model);
         return model;
     }
 
     /**
-     * Aplica las reglas de un estrato por rondas. La primera usa todo lo conocido; las siguientes, solo
-     * combinaciones con algún hecho de la ronda anterior, porque las demás ya se probaron.
-     */
-    private void completeStratum(List<Rule> rules, Model model) {
-        Map<String, List<Atom>> recent = new LinkedHashMap<>();
-        for (Rule rule : rules) {
-            applyRule(rule, candidates(rule, 0, model), model, recent);
-        }
-        while (!recent.isEmpty()) {
-            Map<String, List<Atom>> next = new LinkedHashMap<>();
-            recent.forEach((relation, newFacts) -> {
-                for (Rule rule : rulesByFirstCondition.getOrDefault(relation, List.of())) {
-                    applyRule(rule, newFacts, model, next);
-                }
-            });
-            recent = next;
-        }
-    }
-
-    /** Hechos que podrían cumplir una condición positiva; las demás condiciones no recorren hechos. */
-    private static Collection<Atom> candidates(Rule rule, int index, Model model) {
-        return index < rule.body().size() && rule.body().get(index) instanceof Literal.Positive positive
-                ? model.factsOf(positive.atom().name().text())
-                : List.of();
-    }
-
-    /**
-     * Agrega al modelo y a {@code recent} lo que deduce una regla.
+     * Agrega lo que se cumple cuando los jugadores eligen sus acciones. No cambia el modelo del estado, así que
+     * sirve para probar varias jugadas desde el mismo.
      *
-     * @param firstFacts hechos con los que se prueba la primera condición; las demás usan el modelo completo
+     * @param stateModel resultado de {@link #inferState}
+     * @param actions acción que elige cada jugador
+     * @throws InferenceLimitException si las reglas generan demasiados hechos o términos demasiado anidados
      */
-    private static void applyRule(Rule rule, Collection<Atom> firstFacts, Model model,
-            Map<String, List<Atom>> recent) {
-        // Se reúnen aparte porque la regla puede estar recorriendo la misma relación a la que agrega.
-        Set<Atom> derived = new LinkedHashSet<>();
-        new Derivation(rule, model, derived).from(0, firstFacts);
-        for (Atom fact : derived) {
-            model.add(fact);
-            recent.computeIfAbsent(fact.name().text(), name -> new ArrayList<>()).add(fact);
-        }
-    }
-
-    /** Búsqueda de todas las formas de cumplir una regla. */
-    private record Derivation(Rule rule, Model model, Set<Atom> derived, Bindings bindings) {
-
-        Derivation(Rule rule, Model model, Set<Atom> derived) {
-            this(rule, model, derived, new Bindings());
-        }
-
-        private void continueFrom(int index) {
-            from(index, candidates(rule, index, model));
-        }
-
-        /**
-         * Comprueba las condiciones a partir de {@code index}; si se cumplen todas, anota la conclusión.
-         *
-         * @param candidates hechos con los que se prueba esta condición, si es positiva
-         */
-        void from(int index, Collection<Atom> candidates) {
-            if (index == rule.body().size()) {
-                conclude();
-                return;
-            }
-            switch (rule.body().get(index)) {
-                case Literal.Positive positive -> {
-                    int mark = bindings.mark();
-                    for (Atom fact : candidates) {
-                        if (bindings.match(positive.atom(), fact)) {
-                            continueFrom(index + 1);
-                        }
-                        bindings.undoTo(mark);
-                    }
-                }
-                case Literal.Negative negative -> {
-                    if (!model.contains(bindings.apply(negative.atom()))) {
-                        continueFrom(index + 1);
-                    }
-                }
-                case Literal.Distinct distinct -> {
-                    if (!bindings.apply(distinct.left()).equals(bindings.apply(distinct.right()))) {
-                        continueFrom(index + 1);
-                    }
-                }
-                case Literal.Disjunction disjunction ->
-                        throw new IllegalArgumentException("La validación debe separar los «or»: " + disjunction);
-            }
-        }
-
-        private void conclude() {
-            Atom fact = bindings.apply(rule.head());
-            if (model.contains(fact) || !derived.add(fact)) {
-                return;
-            }
-            if (model.size() + derived.size() > MAX_FACTS) {
-                throw new InferenceLimitException(
-                        "Las reglas generan más de " + MAX_FACTS + " hechos en una sola consulta");
-            }
-            if (depth(fact.arguments()) > MAX_DEPTH) {
-                throw new InferenceLimitException("Las reglas de «" + fact.name().text()
-                        + "» generan términos con más de " + MAX_DEPTH + " niveles");
-            }
-        }
-
-        /** Niveles de anidamiento: 0 en una constante, 1 en {@code (s 0)}, 2 en {@code (s (s 0))}. */
-        private static int depth(List<Term> terms) {
-            int deepest = 0;
-            for (Term term : terms) {
-                if (term instanceof Term.Function function) {
-                    deepest = Math.max(deepest, 1 + depth(function.arguments()));
-                }
-            }
-            return deepest;
-        }
+    public Model inferMoves(Model stateModel, Map<Term, Term> actions) {
+        Model model = new Model(stateModel);
+        actions.forEach((role, action) -> model.add(new Atom(DOES, List.of(role, action))));
+        moveRules.complete(model);
+        return model;
     }
 }
